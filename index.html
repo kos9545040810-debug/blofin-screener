@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BloFin Live Cheapest TSI + WT2 Screener</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #131722;
+      --card-border: #222838;
+      --text: #e2e8f0;
+      --muted: #848e9c;
+      --cyan: #00e5ff;
+      --magenta: #ff2a85;
+      --green: #0ecb81;
+      --red: #f6465d;
+      --gold: #f0b90b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 10px; }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .title-group { display: flex; align-items: center; gap: 8px; }
+    .title-group h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; }
+    .status-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(14, 203, 129, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(14, 203, 129, 0.35);
+    }
+    .status-pill.warn { background: rgba(240, 185, 11, 0.15); color: var(--gold); border-color: rgba(240, 185, 11, 0.35); }
+    .status-pill.err { background: rgba(246, 70, 93, 0.15); color: var(--red); border-color: rgba(246, 70, 93, 0.35); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      width: 100%;
+    }
+    input, select, button {
+      background: #1b202e;
+      color: var(--text);
+      border: 1px solid #2c3449;
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 12px;
+      outline: none;
+    }
+    input { flex: 1; min-width: 110px; }
+    button { cursor: pointer; font-weight: 600; background: #232a3d; }
+    button:active { transform: scale(0.98); }
+    button.primary { background: #1d4ed8; border-color: #2563eb; color: #fff; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 768px) {
+      .grid { grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    }
+    @media (max-width: 350px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.2s;
+    }
+    .card.bullish-cross { border-color: rgba(14, 203, 129, 0.55); }
+    .card.bearish-cross { border-color: rgba(246, 70, 93, 0.45); }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+    .sym-wrap { display: flex; align-items: center; gap: 4px; overflow: hidden; }
+    .sym { font-size: 12px; font-weight: 800; color: #fff; white-space: nowrap; }
+    .lev {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(240, 185, 11, 0.14);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .tf { font-size: 10px; font-weight: 700; color: var(--cyan); }
+
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      gap: 2px;
+    }
+    .price { font-size: 11px; font-weight: 700; color: #f8fafc; font-variant-numeric: tabular-nums; }
+    .chg { font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+
+    .chart-box {
+      position: relative;
+      width: 100%;
+      height: 68px;
+      background: #0e121b;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .tag-overlay {
+      position: absolute;
+      right: 3px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      pointer-events: none;
+    }
+    .mini-tag {
+      font-size: 8px;
+      font-weight: 800;
+      padding: 1px 3px;
+      border-radius: 3px;
+      text-align: right;
+      line-height: 1.1;
+    }
+    .tag-tsi { background: #00b8d4; color: #000; }
+    .tag-wt { background: #aeea00; color: #000; }
+
+    .card-bot {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .tsi-lbl { color: var(--cyan); }
+    .wt-lbl { color: #c084fc; }
+
+    .loader-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 30px 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="title-group">
+      <h1>BloFin Live Screener</h1>
+      <span id="apiStatus" class="status-pill">CONNECTING...</span>
+    </div>
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="Search coin (e.g. RSR, BONK)..." />
+      <select id="tfSelect" title="Timeframe">
+        <option value="15m">15m</option>
+        <option value="30m">30m</option>
+        <option value="50m" selected>50m</option>
+        <option value="1H">1H</option>
+        <option value="4H">4H</option>
+        <option value="1D">1D</option>
+      </select>
+      <select id="sortSelect" title="Sort By">
+        <option value="cheapest" selected>Cheapest Price</option>
+        <option value="wt2_asc">WT2 Lowest (Oversold)</option>
+        <option value="wt2_desc">WT2 Highest (Overbought)</option>
+        <option value="tsi_desc">TSI Highest</option>
+        <option value="chg_desc">24h % Gainers</option>
+      </select>
+      <select id="limitSelect" title="Max Coins">
+        <option value="24">Top 24</option>
+        <option value="45" selected>Top 45</option>
+        <option value="90">Top 90</option>
+      </select>
+      <button id="refreshBtn" class="primary">Refresh</button>
+    </div>
+  </div>
+
+  <div id="grid" class="grid">
+    <div class="loader-msg">Fetching live BloFin perpetuals & normalizing contract multipliers...</div>
+  </div>
+
+  <script>
+    const BLOFIN_BASE = "https://blofin.com";
+    const CORS_PROXY = "https://allorigins.win";
+
+    const state = {
+      coins: [],
+      tf: localStorage.getItem("bf_tf") || "50m",
+      sort: localStorage.getItem("bf_sort") || "cheapest",
+      limit: parseInt(localStorage.getItem("bf_limit") || "45", 10),
+      search: ""
+    };
+
+    const elGrid = document.getElementById("grid");
+    const elStatus = document.getElementById("apiStatus");
+    const elSearch = document.getElementById("searchInput");
+    const elTf = document.getElementById("tfSelect");
+    const elSort = document.getElementById("sortSelect");
+    const elLimit = document.getElementById("limitSelect");
+    const elRefresh = document.getElementById("refreshBtn");
+
+    elTf.value = state.tf;
+    elSort.value = state.sort;
+    elLimit.value = String(state.limit);
+
+    async function fetchBloFin(endpoint) {
+      const targetUrl = BLOFIN_BASE + endpoint;
+      try {
+        const res = await fetch(targetUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const json = await res.json();
+        if (json && json.data) {
+          setStatus("LIVE BLOFIN API", "ok");
+          return json.data;
+        }
+      } catch (e) {
+        const proxyRes = await fetch(CORS_PROXY + encodeURIComponent(targetUrl), { cache: "no-store" });
+        if (!proxyRes.ok) throw new Error("Proxy fetch failed");
+        const proxyJson = await proxyRes.json();
+        if (proxyJson && proxyJson.data) {
+          setStatus("LIVE (CORS PROXY)", "warn");
+          return proxyJson.data;
+        }
+      }
+      throw new Error("Unable to load BloFin data");
+    }
+
+    function setStatus(text, type) {
+      elStatus.textContent = text;
+      elStatus.className = "status-pill" + (type === "warn" ? " warn" : type === "err" ? " err" : "");
+    }
+
+    function formatPrice(num) {
+      if (!isFinite(num) || num <= 0) return "$0.00";
+      if (num >= 1000) return "$" + num.toLocaleString("en-US", { maximumFractionDigits: 2 });
+      if (num >= 1) return "$" + num.toFixed(4);
+      if (num >= 0.01) return "$" + num.toFixed(5);
+      if (num >= 0.0001) return "$" + num.toFixed(6);
+      return "$" + num.toFixed(10).replace(/0+$/, "");
+    }
+
+    function extractUnitMultiplier(baseSymbol) {
+      const m = baseSymbol.match(/^(1000000|100000|10000|1000|100|10)([A-Z0-9]+)$/);
+      if (m) return { mult: parseInt(m[1], 10), cleanName: m[2] };
+      const mMillion = baseSymbol.match(/^(1M)([A-Z0-9]+)$/);
+      if (mMillion) return { mult: 1000000, cleanName: mMillion[2] };
+      return { mult: 1, cleanName: baseSymbol };
+    }
+
+    function calcEMA(values, period) {
+      const k = 2 / (period + 1);
+      const ema = new Array(values.length).fill(0);
+      ema[0] = values[0];
+      for (let i = 1; i < values.length; i++) {
+        ema[i] = values[i] * k + ema[i - 1] * (1 - k);
+      }
+      return ema;
+    }
+
+    function calcSMA(values, period) {
+      const sma = new Array(values.length).fill(0);
+      for (let i = 0; i < values.length; i++) {
+        const start = Math.max(0, i - period + 1);
+        let sum = 0;
+        for (let j = start; j <= i; j++) sum += values[j];
+        sma[i] = sum / (i - start + 1);
+      }
+      return sma;
+    }
+
+    function calcTSI(closes, r = 25, s = 13) {
+      if (closes.length < 30) return closes.map(() => 0);
+      const pc = new Array(closes.length).fill(0);
+      const absPc = new Array(closes.length).fill(0);
+      for (let i = 1; i < closes.length; i++) {
